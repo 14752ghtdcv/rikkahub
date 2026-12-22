@@ -15,23 +15,29 @@ internal fun forkConversationTitle(sourceTitle: String, existingTitles: Set<Stri
 }
 
 /**
- * 从开头复制到 [messageId] 所在的节点（含），得到一个新会话；没有这条消息时返回 null。
+ * 复制整个会话，或从开头复制到 [messageId] 所在的节点（含），得到一个新会话；
+ * 指定了 [messageId] 但会话里没有这条消息时返回 null。
  *
  * 继承助手、系统提示词、提示词注入、会话配置、工作目录和文件夹，标题在 [existingTitles] 中顺延编号。
  * 节点换新 id；本地附件经 [copyFile] 复制一份，两个会话之后各删各的文件，互不影响。
  */
 internal fun Conversation.fork(
-    messageId: Uuid,
+    messageId: Uuid?,
     existingTitles: Set<String>,
     copyFile: (url: String) -> String,
 ): Conversation? {
-    val nodeIndex = messageNodes.indexOfFirst { node -> node.messages.any { it.id == messageId } }
-    if (nodeIndex == -1) return null
+    val nodeCount = if (messageId == null) {
+        messageNodes.size
+    } else {
+        val nodeIndex = messageNodes.indexOfFirst { node -> node.messages.any { it.id == messageId } }
+        if (nodeIndex == -1) return null
+        nodeIndex + 1
+    }
     return Conversation(
         id = Uuid.random(),
         assistantId = assistantId,
         title = forkConversationTitle(title, existingTitles),
-        messageNodes = messageNodes.take(nodeIndex + 1).map { node ->
+        messageNodes = messageNodes.take(nodeCount).map { node ->
             node.copy(
                 id = Uuid.random(),
                 messages = node.messages.map { message ->

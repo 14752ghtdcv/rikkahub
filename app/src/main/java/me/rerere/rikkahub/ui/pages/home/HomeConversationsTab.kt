@@ -47,6 +47,7 @@ import androidx.paging.compose.itemContentType
 import androidx.paging.compose.itemKey
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.BubbleChat
+import me.rerere.hugeicons.stroke.Copy01
 import me.rerere.hugeicons.stroke.Delete01
 import me.rerere.hugeicons.stroke.Pin
 import me.rerere.hugeicons.stroke.PinOff
@@ -80,6 +81,7 @@ fun ConversationsTab(
     onClick: (Conversation) -> Unit,
     onTogglePinned: (Conversation) -> Unit,
     onRegenerateTitle: (Conversation) -> Unit,
+    onDuplicate: (Conversation) -> Unit,
     onDelete: (Conversation) -> Unit,
 ) {
     // 首次加载完成前不显示空状态，避免一闪而过
@@ -127,6 +129,7 @@ fun ConversationsTab(
                         onClick = { onClick(item.conversation) },
                         onTogglePinned = { onTogglePinned(item.conversation) },
                         onRegenerateTitle = { onRegenerateTitle(item.conversation) },
+                        onDuplicate = { onDuplicate(item.conversation) },
                         onDelete = { onDelete(item.conversation) },
                         modifier = Modifier.animateItem(),
                     )
@@ -175,6 +178,7 @@ private fun ConversationRow(
     onClick: () -> Unit,
     onTogglePinned: () -> Unit,
     onRegenerateTitle: () -> Unit,
+    onDuplicate: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -261,6 +265,7 @@ private fun ConversationRow(
             onDismiss = { showMenu = false },
             onTogglePinned = onTogglePinned,
             onRegenerateTitle = onRegenerateTitle,
+            onDuplicate = onDuplicate,
             onDelete = onDelete,
         )
     }
@@ -273,6 +278,7 @@ private fun ConversationMenu(
     onDismiss: () -> Unit,
     onTogglePinned: () -> Unit,
     onRegenerateTitle: () -> Unit,
+    onDuplicate: () -> Unit,
     onDelete: () -> Unit,
 ) {
     DropdownMenuPopup(expanded = expanded, onDismissRequest = onDismiss) {
@@ -280,7 +286,7 @@ private fun ConversationMenu(
             DropdownMenuItem(
                 text = { Text(stringResource(if (pinned) R.string.unpin_chat else R.string.pin_chat)) },
                 leadingIcon = { Icon(if (pinned) HugeIcons.PinOff else HugeIcons.Pin, null) },
-                shape = MenuDefaults.itemShape(index = 0, count = 2).shape,
+                shape = MenuDefaults.itemShape(index = 0, count = 3).shape,
                 onClick = {
                     onDismiss()
                     onTogglePinned()
@@ -289,10 +295,19 @@ private fun ConversationMenu(
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.chat_page_regenerate_title)) },
                 leadingIcon = { Icon(HugeIcons.Refresh01, null) },
-                shape = MenuDefaults.itemShape(index = 1, count = 2).shape,
+                shape = MenuDefaults.itemShape(index = 1, count = 3).shape,
                 onClick = {
                     onDismiss()
                     onRegenerateTitle()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.chat_page_duplicate_conversation)) },
+                leadingIcon = { Icon(HugeIcons.Copy01, null) },
+                shape = MenuDefaults.itemShape(index = 2, count = 3).shape,
+                onClick = {
+                    onDismiss()
+                    onDuplicate()
                 },
             )
         }

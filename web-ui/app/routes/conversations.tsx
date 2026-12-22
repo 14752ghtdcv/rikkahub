@@ -1017,6 +1017,18 @@ function ConversationsPageInner() {
     [refreshList],
   );
 
+  const handleDuplicateConversation = React.useCallback(
+    async (conversationId: string) => {
+      const response = await api.post<{ conversationId: string }>(
+        `conversations/${conversationId}/duplicate`,
+      );
+      setActiveId(response.conversationId);
+      navigate(`/c/${response.conversationId}`);
+      refreshList();
+    },
+    [navigate, refreshList, setActiveId],
+  );
+
   const handleMoveConversation = React.useCallback(
     async (conversationId: string, assistantId: string) => {
       await api.post<{ status: string }>(`conversations/${conversationId}/move`, { assistantId });
@@ -1216,6 +1228,7 @@ function ConversationsPageInner() {
         onAssistantChange={handleAssistantChange}
         onPin={handleTogglePinConversation}
         onRegenerateTitle={handleRegenerateConversationTitle}
+        onDuplicate={handleDuplicateConversation}
         onMoveToAssistant={handleMoveConversation}
         onUpdateTitle={handleUpdateConversationTitle}
         onDelete={handleDeleteConversation}

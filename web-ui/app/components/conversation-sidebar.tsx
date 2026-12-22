@@ -5,6 +5,7 @@ import type { TFunction } from "i18next";
 import { toast } from "sonner";
 import {
   Check,
+  Copy,
   Folder,
   FolderInput,
   FolderPlus,
@@ -205,6 +206,7 @@ export interface ConversationSidebarProps {
   onAssistantChange: (assistantId: string) => Promise<void>;
   onPin?: (id: string) => Promise<void>;
   onRegenerateTitle?: (id: string) => Promise<void>;
+  onDuplicate?: (id: string) => Promise<void>;
   onMoveToAssistant?: (id: string, assistantId: string) => Promise<void>;
   onUpdateTitle?: (id: string, title: string) => Promise<void>;
   onDelete?: (id: string) => Promise<void>;
@@ -227,6 +229,7 @@ interface ConversationListRowProps {
   onSelect: (id: string) => void;
   onPin?: (id: string) => Promise<void>;
   onRegenerateTitle?: (id: string) => Promise<void>;
+  onDuplicate?: (id: string) => Promise<void>;
   onMoveToAssistant?: (id: string, assistantId: string) => Promise<void>;
   onMoveToFolder?: (conversationId: string, folderId: string | null) => Promise<void>;
   onUpdateTitle?: (id: string, title: string) => Promise<void>;
@@ -242,6 +245,7 @@ const ConversationListRow = React.memo(
     onSelect,
     onPin,
     onRegenerateTitle,
+    onDuplicate,
     onMoveToAssistant,
     onMoveToFolder,
     onUpdateTitle,
@@ -259,6 +263,7 @@ const ConversationListRow = React.memo(
     const hasMenuAction = Boolean(
       onPin ||
       onRegenerateTitle ||
+      onDuplicate ||
       onMoveToAssistant ||
       onMoveToFolder ||
       onUpdateTitle ||
@@ -383,6 +388,28 @@ const ConversationListRow = React.memo(
                   >
                     <RefreshCw className="size-4" />
                     <span>{t("conversation_sidebar.regenerate_title")}</span>
+                  </DropdownMenuItem>
+                )}
+
+                {onDuplicate && (
+                  <DropdownMenuItem
+                    disabled={pendingAction !== null}
+                    onSelect={(event) => {
+                      event.preventDefault();
+                      void runAction(
+                        "duplicate",
+                        async () => {
+                          await onDuplicate(conversation.id);
+                        },
+                        {
+                          success: t("conversation_sidebar.duplicate_success"),
+                          error: t("conversation_sidebar.duplicate_failed"),
+                        },
+                      );
+                    }}
+                  >
+                    <Copy className="size-4" />
+                    <span>{t("conversation_sidebar.duplicate_conversation")}</span>
                   </DropdownMenuItem>
                 )}
 
@@ -772,6 +799,7 @@ export const ConversationSidebar = React.memo(
     onAssistantChange,
     onPin,
     onRegenerateTitle,
+    onDuplicate,
     onMoveToAssistant,
     onUpdateTitle,
     onDelete,
@@ -995,6 +1023,7 @@ export const ConversationSidebar = React.memo(
                       onSelect={onSelect}
                       onPin={onPin}
                       onRegenerateTitle={onRegenerateTitle}
+                      onDuplicate={onDuplicate}
                       onMoveToAssistant={onMoveToAssistant}
                       onMoveToFolder={onMoveToFolder}
                       onUpdateTitle={onUpdateTitle}

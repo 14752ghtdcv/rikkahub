@@ -99,4 +99,48 @@ class ConversationForkTest {
 
         assertNull(source.fork(Uuid.random(), emptySet()) { error("Must not copy files") })
     }
+
+    @Test
+    fun `fork with null messageId duplicates all nodes with new ids and attachments`() {
+        val local = "file:///data/upload/full.png"
+        val first = UIMessage.user("first")
+        val second = UIMessage(role = MessageRole.ASSISTANT, parts = listOf(UIMessagePart.Image(local)))
+        val source = Conversation(
+            assistantId = Uuid.random(),
+            title = "Full chat",
+            messageNodes = listOf(first.toMessageNode(), second.toMessageNode()),
+            config = ConversationConfig(chatModelId = Uuid.random(), reasoningLevel = ReasoningLevel.HIGH),
+            workspaceCwd = "/workspace/app",
+            folderId = Uuid.random(),
+            isPinned = true,
+        )
+
+        val duplicate = source.fork(null, setOf("Full chat(1)")) { "$it.copy" }!!
+
+        assertNotEquals(source.id, duplicate.id)
+        assertEquals("Full chat(2)", duplicate.title)
+        assertEquals(2, duplicate.messageNodes.size)
+        assertNotEquals(source.messageNodes[0].id, duplicate.messageNodes[0].id)
+        assertNotEquals(source.messageNodes[1].id, duplicate.messageNodes[1].id)
+        assertEquals("$local.copy", (duplicate.messageNodes[1].currentMessage.parts.single() as UIMessagePart.Image).url)
+        assertEquals(source.folderId, duplicate.folderId)
+        assertEquals(source.workspaceCwd, duplicate.workspaceCwd)
+        assertEquals(source.config, duplicate.config)
+        assertFalse(duplicate.isPinned)
+    }
+
+    @Test
+    fun `fork with null messageId duplicates empty conversation`() {
+        val source = Conversation(
+            assistantId = Uuid.random(),
+            title = "Empty",
+            messageNodes = emptyList(),
+        )
+
+        val duplicate = source.fork(null, emptySet()) { error("Must not copy files") }!!
+
+        assertNotEquals(source.id, duplicate.id)
+        assertEquals("Empty(1)", duplicate.title)
+        assertEquals(0, duplicate.messageNodes.size)
+    }
 }

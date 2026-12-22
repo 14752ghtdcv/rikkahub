@@ -324,6 +324,13 @@ fun ChatDrawerContent(
                 onRegenerateTitle = {
                     vm.generateTitle(it, true)
                 },
+                onDuplicate = {
+                    scope.launch {
+                        val duplicated = vm.duplicateConversation(it.id)
+                        conversations.refresh()
+                        navigateToChatPage(navController, duplicated.id)
+                    }
+                },
                 onDelete = {
                     scope.launch {
                         vm.deleteConversation(it).join()

@@ -1,0 +1,149 @@
+name: Build Custom APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - custom-duplicate
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'jetbrains'
+          java-version: '21'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: web-ui/pnpm-lock.yaml
+
+      - name: Install web-ui dependencies
+        working-directory: web-ui
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck web-ui
+        working-directory: web-ui
+        run: pnpm run typecheck
+
+      - name: Gradle cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+
+      - name: Prepare unsigned/debug signing & dummy Firebase config
+        run: |
+          if [ -n "${{ secrets.KEY_BASE64 }}" ]; then
+            echo "${{ secrets.KEY_BASE64 }}" | base64 -d > app/app.key
+          fi
+          if [ -n "${{ secrets.SIGNING_CONFIG }}" ]; then
+            echo "${{ secrets.SIGNING_CONFIG }}" > local.properties
+          fi
+          if [ -n "${{ secrets.GOOGLE_SERVICES_JSON }}" ]; then
+            echo '${{ secrets.GOOGLE_SERVICES_JSON }}' > app/google-services.json
+          else
+            cat > app/google-services.json << 'EOF'
+          {
+            "project_info": {
+              "project_number": "000000000000",
+              "project_id": "rikkahub-local-build",
+              "storage_bucket": "rikkahub-local-build.appspot.com"
+            },
+            "client": [
+              {
+                "client_info": {
+                  "mobilesdk_app_id": "1:000000000000:android:0000000000000000000000",
+                  "android_client_info": {
+                    "package_name": "me.rerere.rikkahub.debug"
+                  }
+                },
+                "oauth_client": [],
+                "api_key": [
+                  {
+                    "current_key": "AIzaSyDummyPlaceholder0000000000000000000"
+                  }
+                ],
+                "services": {
+                  "appinvite_status": {
+                    "current_key": "AIzaSyDummyPlaceholder0000000000000000000"
+                  }
+                }
+              },
+              {
+                "client_info": {
+                  "mobilesdk_app_id": "1:000000000000:android:0000000000000001",
+                  "android_client_info": {
+                    "package_name": "me.rerere.rikkahub"
+                  }
+                },
+                "oauth_client": [],
+                "api_key": [
+                  {
+                    "current_key": "AIzaSyDummyPlaceholder0000000000000000000"
+                  }
+                ],
+                "services": {
+                  "appinvite_status": {
+                    "current_key": "AIzaSyDummyPlaceholder0000000000000000000"
+                  }
+                }
+              }
+            ],
+            "configuration_version": "1"
+          }
+          EOF
+          fi
+
+      - name: Run unit tests
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:testGithubDebugUnitTest --tests "me.rerere.rikkahub.data.model.ConversationForkTest"
+
+      - name: Build GitHub Debug APK
+        run: ./gradlew assembleGithubDebug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rikkahub-duplicate-apk
+          path: |
+            app/build/outputs/apk/github/debug/*.apk
+          retention-days: 14
+
+      - name: Publish prerelease for direct APK download
+        uses: softprops/action-gh-release@v2
+        if: success()
+        with:
+          tag_name: custom-duplicate-latest
+          name: Custom Build (Duplicate Conversation)
+          prerelease: true
+          make_latest: false
+          body: |
+            基于 commit `${{ github.sha }}` 构建的定制版（包含整段复制对话功能）。
+            包名为 `me.rerere.rikkahub.debug`，可与官方正式版并存安装，不覆盖原数据。
+          files: |
+            app/build/outputs/apk/github/debug/*-arm64-v8a-debug.apk
+
+      - name: List built APKs
+        run: ls -lh app/build/outputs/apk/github/debug/

@@ -374,6 +374,10 @@ class ChatVM(
         return chatService.forkConversationAtMessage(_conversationId, message.id)
     }
 
+    suspend fun duplicateConversation(conversationId: Uuid = _conversationId): Conversation {
+        return chatService.duplicateConversation(conversationId)
+    }
+
     fun deleteMessage(message: UIMessage) {
         viewModelScope.launch {
             chatService.deleteMessage(_conversationId, message)

@@ -312,14 +312,27 @@ fun Route.conversationRoutes(
             call.respond(HttpStatusCode.Accepted, mapOf("status" to "accepted"))
         }
 
-        // POST /api/conversations/{id}/fork - Create a forked conversation up to message
+        // POST /api/conversations/{id}/fork - Duplicate conversation or fork up to message
         post("/{id}/fork") {
             val uuid = call.parameters["id"].toUuid("conversation id")
             val request = call.receive<ForkConversationRequest>()
-            val messageId = request.messageId.toUuid("message id")
+            val messageId = request.messageId?.takeIf { it.isNotBlank() }?.toUuid("message id")
 
             chatService.initializeConversation(uuid)
-            val fork = chatService.forkConversationAtMessage(uuid, messageId)
+            val fork = if (messageId != null) {
+                chatService.forkConversationAtMessage(uuid, messageId)
+            } else {
+                chatService.duplicateConversation(uuid)
+            }
+
+            call.respond(HttpStatusCode.Created, ForkConversationResponse(conversationId = fork.id.toString()))
+        }
+
+        // POST /api/conversations/{id}/duplicate - Duplicate the full conversation
+        post("/{id}/duplicate") {
+            val uuid = call.parameters["id"].toUuid("conversation id")
+
+            val fork = chatService.duplicateConversation(uuid)
 
             call.respond(HttpStatusCode.Created, ForkConversationResponse(conversationId = fork.id.toString()))
         }

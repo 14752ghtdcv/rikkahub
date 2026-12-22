@@ -52,6 +52,10 @@ class HomeVM(
         viewModelScope.launch { chatService.generateTitle(conversation.id, force = true) }
     }
 
+    fun duplicateConversation(conversation: Conversation) {
+        viewModelScope.launch { chatService.duplicateConversation(conversation.id) }
+    }
+
     fun deleteConversation(conversation: Conversation) {
         viewModelScope.launch { chatService.deleteConversation(conversation.id) }
     }

@@ -68,6 +68,7 @@ import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.ProviderSetting
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.ArrowLeft01
+import me.rerere.hugeicons.stroke.Copy01
 import me.rerere.hugeicons.stroke.Delete01
 import me.rerere.hugeicons.stroke.LeftToRightListBullet
 import me.rerere.hugeicons.stroke.Menu03
@@ -376,6 +377,12 @@ private fun ChatPageContent(
                         selectionState.selecting = false
                         previewMode = true
                     },
+                    onDuplicate = {
+                        scope.launch {
+                            val duplicated = vm.duplicateConversation()
+                            navigateToChatPage(navController, chatId = duplicated.id)
+                        }
+                    },
                     onExport = {
                         // 跟消息上的分享一样进入多选，默认全选，用户可以再挑
                         previewMode = false
@@ -649,6 +656,7 @@ private fun TopBar(
     showCapsuleBackground: Boolean,
     onNewChat: () -> Unit,
     onShowOverview: () -> Unit,
+    onDuplicate: () -> Unit,
     onExport: () -> Unit,
     onDelete: () -> Unit,
     onUpdateTitle: (String) -> Unit
@@ -741,6 +749,7 @@ private fun TopBar(
                 ChatPageMenu(
                     enabled = conversation.messageNodes.isNotEmpty(),
                     onShowOverview = onShowOverview,
+                    onDuplicate = onDuplicate,
                     onExport = onExport,
                     onDelete = onDelete,
                 )
@@ -790,6 +799,7 @@ private fun TopBar(
 private fun ChatPageMenu(
     enabled: Boolean,
     onShowOverview: () -> Unit,
+    onDuplicate: () -> Unit,
     onExport: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -835,14 +845,21 @@ private fun ChatPageMenu(
                     text = stringResource(R.string.chat_page_conversation_map),
                     icon = HugeIcons.LeftToRightListBullet,
                     index = 0,
-                    count = 2,
+                    count = 3,
                     onClick = onShowOverview,
+                )
+                MenuItem(
+                    text = stringResource(R.string.chat_page_duplicate_conversation),
+                    icon = HugeIcons.Copy01,
+                    index = 1,
+                    count = 3,
+                    onClick = onDuplicate,
                 )
                 MenuItem(
                     text = stringResource(R.string.export_title),
                     icon = HugeIcons.Share04,
-                    index = 1,
-                    count = 2,
+                    index = 2,
+                    count = 3,
                     onClick = onExport,
                 )
             }

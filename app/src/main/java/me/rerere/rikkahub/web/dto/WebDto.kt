@@ -40,7 +40,7 @@ data class EditMessageRequest(
 
 @Serializable
 data class ForkConversationRequest(
-    val messageId: String
+    val messageId: String? = null
 )
 
 @Serializable

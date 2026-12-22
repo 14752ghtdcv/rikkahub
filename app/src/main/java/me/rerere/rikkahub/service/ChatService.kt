@@ -1504,11 +1504,20 @@ class ChatService(
         }
     }
 
+    suspend fun duplicateConversation(
+        conversationId: Uuid,
+    ): Conversation = forkConversationInternal(conversationId, messageId = null)
+
     suspend fun forkConversationAtMessage(
         conversationId: Uuid,
         messageId: Uuid
+    ): Conversation = forkConversationInternal(conversationId, messageId)
+
+    private suspend fun forkConversationInternal(
+        conversationId: Uuid,
+        messageId: Uuid?,
     ): Conversation {
-        val source = withLoadedSession(conversationId) { it.state.value }
+        val source = withLoadedSession(conversationId, createIfMissing = false) { it.state.value }
         val existingTitles = conversationRepo.getTitlesOfAssistant(source.assistantId)
         val fork = source.fork(messageId, existingTitles, copyFile = ::copyChatFile)
             ?: throw NotFoundException("Message not found")
